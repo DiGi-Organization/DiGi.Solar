@@ -126,3 +126,8 @@ Implements [Solve\(\)](https://learn.microsoft.com/en-us/dotnet/api/digi.core.in
 #### Returns
 [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')  
 True if the solving operation completed successfully; otherwise, false, without assigning any result \(also when the device reports more shadows for one receiver than it has caster triangles, which only a faulty dispatch can produce\)\.
+
+#### Exceptions
+
+[System\.OperationCanceledException](https://learn.microsoft.com/en-us/dotnet/api/system.operationcanceledexception 'System\.OperationCanceledException')  
+The token of [DiGi\.Solar\.Classes\.ShadingSolver\.ParallelOptions](https://learn.microsoft.com/en-us/dotnet/api/digi.solar.classes.shadingsolver.paralleloptions 'DiGi\.Solar\.Classes\.ShadingSolver\.ParallelOptions') was cancelled, seen between two dispatches and between two sun directions of a receiver; no receiver is assigned a result \(DiGi\-Organization/DiGi\.Solar\#17\)\.

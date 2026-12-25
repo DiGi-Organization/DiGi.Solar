@@ -7,6 +7,7 @@ using DiGi.Solar.Enums;
 using DiGi.Solar.Interfaces;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace DiGi.Solar.Classes
@@ -51,6 +52,7 @@ namespace DiGi.Solar.Classes
         /// <summary>
         /// Gets or sets the options of the loop over the receivers in <see cref="Solve"/> - degree, task scheduler, cancellation token; null uses <c>Core.Create.ParallelOptions()</c>.
         /// <para>A caller that solves several models at once passes them all one instance with a shared, concurrency-limited <see cref="ParallelOptions.TaskScheduler"/>, so their loops share the cores instead of each claiming them (DiGi-Organization/DiGi.GIS.PostgreSQL#167). The results do not depend on the options.</para>
+        /// <para>A cancelled <see cref="ParallelOptions.CancellationToken"/> stops the solve at the next sun direction of each receiver in work, so how long it takes to stop does not depend on how many receivers and directions are left (DiGi-Organization/DiGi.Solar#17).</para>
         /// </summary>
         public ParallelOptions? ParallelOptions { get; set; }
 
@@ -71,12 +73,16 @@ namespace DiGi.Solar.Classes
         /// The ComputeSharp solver computes the same clipped and projected shadows on the GPU, so the two solvers agree up to floating point round-off.</para>
         /// </summary>
         /// <returns>True if the solving operation completed successfully; otherwise, false.</returns>
+        /// <exception cref="OperationCanceledException">The token of <see cref="ParallelOptions"/> was cancelled; no receiver is assigned a result.</exception>
         public virtual bool Solve()
         {
             if (ShadingSolverOptions == null || ShadingModel == null)
             {
                 return false;
             }
+
+            // Read inside the loops too: the parallel loop looks at its token only between receivers, and one receiver's work can be long.
+            CancellationToken cancellationToken = ParallelOptions?.CancellationToken ?? CancellationToken.None;
 
             DateTime[]? dateTimes = ShadingSolverOptions.TimeSeries.GetDateTimes();
             if (dateTimes == null || dateTimes.Length == 0)
@@ -104,6 +110,8 @@ namespace DiGi.Solar.Classes
 
             foreach (IShadingElement shadingElement in shadingElements_All)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (shadingElement == null)
                 {
                     continue;
@@ -154,6 +162,8 @@ namespace DiGi.Solar.Classes
             Dictionary<DateTime, Vector3D> dictionary = [];
             foreach (DateTime dateTime in dateTimes)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 Vector3D? sunDirection = Query.SunDirection(ShadingModel, dateTime, false);
                 if (sunDirection == null)
                 {
@@ -194,6 +204,8 @@ namespace DiGi.Solar.Classes
 
                 foreach (Tuple<Vector3D, List<DateTime>> tuple_DateTime in tuples_DateTime)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     List<PolygonalFace2D> polygonalFace2Ds_Shadow = Query.ProjectedShadowFaces(plane, boundingBox2D, coordinates_Triangle, indexes_Triangle, i, tuple_DateTime.Item1, tolerance);
 
                     // A receiver reached by no shadow is fully sunlit and still gets a result (shaded area 0). The receiver face is never null here.
@@ -210,6 +222,9 @@ namespace DiGi.Solar.Classes
 
                 shadingSolverResultsArray[i] = shadingSolverResults;
             });
+
+            // The last chance to stop: from here on every receiver is assigned, so a cancelled solve leaves none of them with results.
+            cancellationToken.ThrowIfCancellationRequested();
 
             // Receivers without a plane or face keep null, so Assign returns false for them, as in the ComputeSharp solver.
             for (int i = 0; i < count_ShadingElement; i++)

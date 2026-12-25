@@ -287,6 +287,11 @@ The options of the loop over the receivers \- degree, task scheduler, cancellati
 [System\.Collections\.Generic\.List&lt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')[ViewFactorResult](DiGi.Solar.Classes.md#DiGi.Solar.Classes.ViewFactorResult 'DiGi\.Solar\.Classes\.ViewFactorResult')[&gt;](https://learn.microsoft.com/en-us/dotnet/api/system.collections.generic.list-1 'System\.Collections\.Generic\.List\`1')  
 One result per receiver that has a plane, a face with area and a triangulation, or [null](https://docs.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/null 'https://docs\.microsoft\.com/en\-us/dotnet/csharp/language\-reference/keywords/null') when [shadingModel](DiGi.Solar.md#DiGi.Solar.Create.ViewFactorResults(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,double,int,int,System.Threading.Tasks.ParallelOptions).shadingModel 'DiGi\.Solar\.Create\.ViewFactorResults\(this DiGi\.Solar\.Classes\.ShadingModel, System\.Collections\.Generic\.IDictionary\<string,DiGi\.Geometry\.Spatial\.Classes\.Vector3D\>, double, int, int, System\.Threading\.Tasks\.ParallelOptions\)\.shadingModel') is null or a patch count is below 1\.
 
+#### Exceptions
+
+[System\.OperationCanceledException](https://learn.microsoft.com/en-us/dotnet/api/system.operationcanceledexception 'System\.OperationCanceledException')  
+The token of [parallelOptions](DiGi.Solar.md#DiGi.Solar.Create.ViewFactorResults(thisDiGi.Solar.Classes.ShadingModel,System.Collections.Generic.IDictionary_string,DiGi.Geometry.Spatial.Classes.Vector3D_,double,int,int,System.Threading.Tasks.ParallelOptions).parallelOptions 'DiGi\.Solar\.Create\.ViewFactorResults\(this DiGi\.Solar\.Classes\.ShadingModel, System\.Collections\.Generic\.IDictionary\<string,DiGi\.Geometry\.Spatial\.Classes\.Vector3D\>, double, int, int, System\.Threading\.Tasks\.ParallelOptions\)\.parallelOptions') was cancelled; the work stops at the next patch of each receiver in work \(DiGi\-Organization/DiGi\.Solar\#17\)\.
+
 <a name='DiGi.Solar.Query'></a>
 
 ## Query Class

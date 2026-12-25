@@ -1094,6 +1094,8 @@ Gets or sets the options of the loop over the receivers in [Solve\(\)](DiGi.Sola
 
 A caller that solves several models at once passes them all one instance with a shared, concurrency-limited [System\.Threading\.Tasks\.ParallelOptions\.TaskScheduler](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.paralleloptions.taskscheduler 'System\.Threading\.Tasks\.ParallelOptions\.TaskScheduler'), so their loops share the cores instead of each claiming them (DiGi-Organization/DiGi.GIS.PostgreSQL#167). The results do not depend on the options.
 
+A cancelled [System\.Threading\.Tasks\.ParallelOptions\.CancellationToken](https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.paralleloptions.cancellationtoken 'System\.Threading\.Tasks\.ParallelOptions\.CancellationToken') stops the solve at the next sun direction of each receiver in work, so how long it takes to stop does not depend on how many receivers and directions are left (DiGi-Organization/DiGi.Solar#17).
+
 ```csharp
 public System.Threading.Tasks.ParallelOptions? ParallelOptions { get; set; }
 ```
@@ -1155,6 +1157,11 @@ Implements [Solve\(\)](https://learn.microsoft.com/en-us/dotnet/api/digi.core.in
 #### Returns
 [System\.Boolean](https://learn.microsoft.com/en-us/dotnet/api/system.boolean 'System\.Boolean')  
 True if the solving operation completed successfully; otherwise, false\.
+
+#### Exceptions
+
+[System\.OperationCanceledException](https://learn.microsoft.com/en-us/dotnet/api/system.operationcanceledexception 'System\.OperationCanceledException')  
+The token of [ParallelOptions](DiGi.Solar.Classes.md#DiGi.Solar.Classes.ShadingSolver.ParallelOptions 'DiGi\.Solar\.Classes\.ShadingSolver\.ParallelOptions') was cancelled; no receiver is assigned a result\.
 
 <a name='DiGi.Solar.Classes.ShadingSolverOptions'></a>
 

@@ -65,12 +65,15 @@ namespace DiGi.Solar.ComputeSharp.Classes
         /// while an explicit <see cref="ComputeDeviceType.Hardware"/> request returns false. The obsolete <c>ComputeDeviceType.Software</c> (WARP) never gets a device, so it always returns false (DiGi-Organization/DiGi.Solar#10).</para>
         /// </summary>
         /// <returns>True if the solving operation completed successfully; otherwise, false, without assigning any result (also when the device reports more shadows for one receiver than it has caster triangles, which only a faulty dispatch can produce).</returns>
+        /// <exception cref="OperationCanceledException">The token of <see cref="Solar.Classes.ShadingSolver.ParallelOptions"/> was cancelled, seen between two dispatches and between two sun directions of a receiver; no receiver is assigned a result (DiGi-Organization/DiGi.Solar#17).</exception>
         public override bool Solve()
         {
             if (ShadingSolverOptions == null || ShadingModel == null)
             {
                 return false;
             }
+
+            CancellationToken cancellationToken = ParallelOptions?.CancellationToken ?? CancellationToken.None;
 
             DateTime[]? dateTimes = ShadingSolverOptions.TimeSeries.GetDateTimes();
             if (dateTimes == null || dateTimes.Length == 0)
@@ -110,6 +113,8 @@ namespace DiGi.Solar.ComputeSharp.Classes
 
             foreach (IShadingElement shadingElement in shadingElements_All)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (shadingElement == null)
                 {
                     continue;
@@ -162,6 +167,8 @@ namespace DiGi.Solar.ComputeSharp.Classes
             Dictionary<DateTime, Vector3D> dictionary = [];
             foreach (DateTime dateTime in dateTimes)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 Vector3D? sunDirection = Solar.Query.SunDirection(ShadingModel, dateTime, false);
                 if (sunDirection == null)
                 {
@@ -220,6 +227,8 @@ namespace DiGi.Solar.ComputeSharp.Classes
                         int rowOffset = 0;
                         while (rowOffset < count_Receiver)
                         {
+                            cancellationToken.ThrowIfCancellationRequested();
+
                             rowCount = System.Math.Min(rowCount, count_Receiver - rowOffset);
 
                             // The shader appends through the counter, so it must start at 0 on every dispatch, repeated ones included.
@@ -330,6 +339,8 @@ namespace DiGi.Solar.ComputeSharp.Classes
 
                 for (int g = 0; g < count_Group; g++)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+
                     ShadowPolygon2[] shadowPolygon2s = shadowPolygon2sArray[g];
                     int[] offsets = offsetsArray[g];
 
@@ -356,6 +367,9 @@ namespace DiGi.Solar.ComputeSharp.Classes
 
                 shadingSolverResultsArray[i] = shadingSolverResults;
             });
+
+            // The last chance to stop: from here on every receiver is assigned, so a cancelled solve leaves none of them with results.
+            cancellationToken.ThrowIfCancellationRequested();
 
             for (int i = 0; i < count_Receiver; i++)
             {

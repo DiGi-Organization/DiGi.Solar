@@ -5,6 +5,7 @@ using DiGi.Solar.Classes;
 using DiGi.Solar.Interfaces;
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace DiGi.Solar
@@ -40,12 +41,16 @@ namespace DiGi.Solar
         /// <param name="azimuthCount">The number of azimuth sectors per altitude band.</param>
         /// <param name="parallelOptions">The options of the loop over the receivers - degree, task scheduler, cancellation token; null uses <c>Core.Create.ParallelOptions()</c>.</param>
         /// <returns>One result per receiver that has a plane, a face with area and a triangulation, or <see langword="null"/> when <paramref name="shadingModel"/> is null or a patch count is below 1.</returns>
+        /// <exception cref="OperationCanceledException">The token of <paramref name="parallelOptions"/> was cancelled; the work stops at the next patch of each receiver in work (DiGi-Organization/DiGi.Solar#17).</exception>
         public static List<ViewFactorResult>? ViewFactorResults(this ShadingModel? shadingModel, IDictionary<string, Vector3D>? normals, double tolerance, int altitudeCount, int azimuthCount, ParallelOptions? parallelOptions)
         {
             if (shadingModel is null || altitudeCount < 1 || azimuthCount < 1)
             {
                 return null;
             }
+
+            // Read inside the loops too: the parallel loop looks at its token only between receivers, and one receiver's work can be long.
+            CancellationToken cancellationToken = parallelOptions?.CancellationToken ?? CancellationToken.None;
 
             List<ViewFactorResult> result = [];
 
@@ -66,6 +71,8 @@ namespace DiGi.Solar
 
             foreach (IShadingElement shadingElement in shadingElements_All)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (shadingElement is null)
                 {
                     continue;
@@ -183,6 +190,8 @@ namespace DiGi.Solar
                     double weight_Open = 0;
                     for (int j = 0; j < count_Patch; j++)
                     {
+                        cancellationToken.ThrowIfCancellationRequested();
+
                         double x = directions[j * 3], y = directions[(j * 3) + 1], z = sign * directions[(j * 3) + 2];
 
                         double cosine = (normalX * x) + (normalY * y) + (normalZ * z);
